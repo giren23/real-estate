@@ -1817,6 +1817,12 @@ function renderGraphBoards(){
     card.querySelector(".remove-btn").addEventListener("click",()=>removeSeries(board.id,series.id));
   });
   const renderedBoard=byId("graphBoards").querySelector(".graph-board");
+  if(typeof Chart==="undefined"){
+    renderedBoard.querySelectorAll("canvas").forEach(node=>{node.hidden=true;});
+    setStatus("그래프를 불러오지 못했습니다. 색상별 실거래 내역에서 거래를 확인하세요.");
+    refreshResultButtons();
+    return;
+  }
   renderBoardChart(board,renderedBoard);
   loadAreaBenchmarkOverlays(board,renderedBoard);
   loadAreaBenchmarks(board,renderedBoard);
@@ -1967,7 +1973,7 @@ const referenceLinesPlugin={
     ctx.restore();
   }
 };
-Chart.register(referenceLinesPlugin);
+if(typeof Chart!=="undefined")Chart.register(referenceLinesPlugin);
 
 function policyHtml(items){
   if(!items.length)return '<li class="policy-empty">선택한 기간 안에 표시할 주요 정책이 없습니다.</li>';
@@ -2930,6 +2936,12 @@ function updateMarkerAvailability(){
 }
 
 function initMap(){
+  if(typeof L==="undefined"){
+    byId("mapState").textContent="지도를 불러오지 못했습니다. 단지 검색과 거래 목록은 이용할 수 있습니다.";
+    byId("resetMapView").disabled=true;
+    byId("map").hidden=true;
+    return;
+  }
   map=L.map("map",{zoomControl:true}).setView([36.5,127.8],7);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
     maxZoom:19,

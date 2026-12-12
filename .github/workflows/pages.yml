@@ -6,6 +6,7 @@ on:
     paths:
       - "web/**"
       - "data/public/**"
+      - "scripts/build_site_lists.py"
       - ".github/workflows/pages.yml"
   workflow_run:
     workflows:
