@@ -224,6 +224,6 @@ def test_homepage_shows_local_server_availability_and_limitations() -> None:
     assert "일부 지도·주소 검색·공시가격 즉시 조회" in html
     assert "공개 데이터에 아직 저장되지 않은 실거래 상세 조회" in html
     assert 'response.headers.get("x-real-estate-source")==="local-pc"' in script
-    assert "꺼짐 · 연결 불가" in script
+    assert "PC 상태 미확인" in script and "공개 자료 이용 중" in script
     assert "localMeta.trade_count" in script
     assert "style.css?v=41" in html

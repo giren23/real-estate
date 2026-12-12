@@ -17,14 +17,14 @@ def test_investment_briefing_page_has_top_and_bottom_pagination() -> None:
 
     assert 'id="briefingPaginationTop"' in html
     assert 'id="briefingPaginationBottom"' in html
-    assert "?page=${index + 1}" in script
+    assert "SitePager.mount" in script and "?page=${n}" in script
     assert 'href="briefing.html"' in index
     assert "오늘의 투자 브리핑" in index
     assert 'href="briefing.html"' in market
     assert 'href="index.html"' in market
     assert 'href="market.html"' in market
     assert index.index('href="market.html"') < index.index('href="briefing.html"')
-    assert "briefing-outline" in script and "CHAT BRIEFING FORMAT" in script
+    assert "briefing-outline" in script and 'id="briefingDay"' in html
     assert '["verdict", "us", "kr", "sectors", "kr-top5", "us-top5", "hynix"' in script
 
 

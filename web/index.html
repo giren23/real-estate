@@ -18,6 +18,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="mania-theme.js?v=2"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<link rel="stylesheet" href="pagination.css?v=1">
 </head>
 <body>
 <div id="minorVersionBadge" class="minor-version-badge" role="status" hidden>마이너 버전</div>
@@ -55,6 +56,19 @@
   </details>
 </aside>
 
+<details class="recent-feed" id="recentFeed">
+  <summary>실거래 업데이트 <small id="feedSummary">최근 공개 거래 · 계약일별 보기</small></summary>
+  <div class="feed-body">
+    <div class="feed-tools"><label>계약일 <select id="feedDate" disabled></select></label>
+      <input type="search" id="feedSearch" aria-label="선택일의 지역·단지 검색" placeholder="선택일의 지역·단지 검색" disabled>
+      <label>정렬 <select id="feedSort" disabled><option value="region">지역순</option><option value="high">금액 높은 순</option><option value="low">금액 낮은 순</option></select></label>
+    </div>
+    <p class="feed-note">국토교통부 아파트 매매 실거래 · 최근 공개 자료 중 해제 거래 제외 · 계약일 기준이며 신고일과 다를 수 있습니다.</p>
+    <div id="feedCount" role="status" class="list-range">실거래 목록을 준비하고 있습니다.</div>
+    <div class="feed-results" id="feedRows"></div><nav id="feedPager" aria-label="실거래 업데이트 페이지"></nav>
+  </div>
+</details>
+
 <section class="search-card">
   <div class="region-picker" aria-label="지역 선택">
     <nav id="regionBreadcrumb" class="region-breadcrumb" aria-label="선택한 지역"></nav>
@@ -73,7 +87,7 @@
       <h2 id="regionComplexTitle">선택 지역 단지</h2>
       <span id="regionComplexCount">0개</span>
     </div>
-    <div id="regionComplexList" class="region-complex-list"></div>
+    <div id="regionComplexList" class="region-complex-list"></div><nav id="regionPager" aria-label="지역 단지 목록 페이지"></nav>
   </section>
 </section>
 
@@ -184,6 +198,8 @@
     <button class="admin-login-submit" type="submit">관리자 모드 열기</button>
   </form>
 </dialog>
-<script src="app.js?v=117"></script>
+<script src="pagination.js?v=1"></script>
+<script src="recent-trades.js?v=1"></script>
+<script src="app.js?v=118"></script>
 </body>
 </html>

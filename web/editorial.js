@@ -164,11 +164,11 @@
       const newsSection = sections.find(section => section.id === "news");
       if (newsSection && news && Array.isArray(news.latest_items)) {
         newsSection.title = "경제 통합 뉴스";
-        newsSection.description = `${news.total_articles || 0}건 · 경제·금융·증시·산업·부동산`;
+        newsSection.description = `전체 수집 ${Number(news.total_articles || 0).toLocaleString()}건 · 본문 검증 ${Number(news.detailed_articles || 0).toLocaleString()}건`;
         newsSection.items = news.latest_items.slice(0, 6);
         newsSection.more_url = "news.html";
       }
-      const importantItems = news ? [...(news.latest_items || []).filter(isRateDecision), ...(news.important_items || [])].filter((item, index, rows) => rows.findIndex(row => row.id === item.id) === index).slice(0, 10).map(item => ({...item, important:true})) : [];
+      const importantItems = news ? [...(news.latest_items || []).filter(item=>item.important===true && isRateDecision(item)), ...(news.important_items || [])].filter((item, index, rows) => rows.findIndex(row => row.id === item.id) === index).slice(0, 10).map(item => ({...item, important:true})) : [];
       importantHtml(importantItems);
       const mergeSection = (id, generated, label, moreUrl) => {
         const section = sections.find(row => row.id === id);
@@ -184,7 +184,13 @@
       }
       contentById = new Map([...sections.flatMap(section => section.items || []), ...importantItems].map(item => [item.id, item]));
       hub.innerHTML = sections.map(sectionHtml).join("");
-      updated.textContent = `기준 ${formatDate(data.as_of)} · 원문 링크 포함`;
+      const last=news?.archives?.[0]?.date;
+      const delayed=last && Date.now()-Date.parse(last+"T23:59:59+09:00")>36*3600000;
+      const importantDate=news?.important_archive_date;
+      updated.textContent=[last?`뉴스 수집 ${last}${delayed?" · 갱신 지연":""}`:"뉴스 갱신일 확인 불가",
+        importantDate && importantDate!==last ? "중요 뉴스 "+importantDate:"",
+        automatic?.updated_at ? "분석 갱신 "+formatDate(automatic.updated_at):""].filter(Boolean).join(" · ");
+      if (!news && importantList) importantList.textContent="뉴스 자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
       hub.querySelectorAll("[data-editorial-id]").forEach(button => button.addEventListener("click", () => openArticle(button.dataset.editorialId)));
       importantList?.querySelectorAll("[data-editorial-id]").forEach(button => button.addEventListener("click", () => openArticle(button.dataset.editorialId)));
     })

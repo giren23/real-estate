@@ -37,7 +37,8 @@ jobs:
         run: |
           mkdir -p site/data
           cp -r web/* site/
-          cp -r data/public/* site/data/ || true
+          cp -r data/public/* site/data/
+          python3 scripts/build_site_lists.py site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

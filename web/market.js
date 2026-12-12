@@ -1,19 +1,23 @@
 const $=selector=>document.querySelector(selector);
 const charts=[];
 
+const valid=value=>value!=null && String(value).trim()!=="" && Number.isFinite(Number(value));
 function number(value, digits=2){
+  if(!valid(value))return "—";
   return new Intl.NumberFormat("ko-KR",{maximumFractionDigits:digits,minimumFractionDigits:digits}).format(Number(value));
 }
 function signed(value, unit){
-  if(value===null||value===undefined)return '<span class="flat">—</span>';
+  if(!valid(value))return '<span class="flat">—</span>';
   const cls=value>0?'up':value<0?'down':'flat';
   return `<span class="${cls}">${value>0?'+':''}${number(value,2)}${unit}</span>`;
 }
 function current(item){
+  if(!valid(item.value))return "—";
   const digits=Math.abs(item.value)>=1000?2:Math.abs(item.value)>=10?2:4;
   return `${number(item.value,digits)}<small>${item.unit}</small>`;
 }
 function sparkline(item){
+  if(!item.history?.every(row=>valid(row.value)))return "";
   const values=item.history.map(row=>Number(row.value));
   if(values.length<2)return '';
   const min=Math.min(...values),max=Math.max(...values),span=max-min||1;
@@ -29,20 +33,24 @@ function section(category){
     </tbody></table></div><p class="market-insight">💡 ${category.insight}</p></details></article>`;
 }
 function trend(item,index){
-  return `<figure class="trend-card"><figcaption><div><b>${item.label}</b><small>최근 13개월 · 월말 종가</small></div><strong aria-label="최신값 ${item.date}"><em>최신</em>${current(item)}</strong></figcaption><div class="trend-canvas"><canvas id="trend-${index}"></canvas></div><p><b>${item.date} 최신값</b> · ${signed(item.changes.month,item.change_unit)} (1개월)</p></figure>`;
+  return `<figure class="trend-card"><figcaption><div><b>${item.label}</b><small>월별 마지막 관측값 · 당월은 최신 기준</small></div><strong aria-label="최신값 ${item.date}"><em>최신</em>${current(item)}</strong></figcaption><div class="trend-canvas"><canvas id="trend-${index}"></canvas></div><p><b>${item.date} 최신값</b> · ${signed(item.changes.month,item.change_unit)} (1개월)</p></figure>`;
 }
 function drawTrend(item,index){
   const ctx=document.querySelector(`#trend-${index}`);
+  if(typeof Chart==="undefined"||!item.history?.length){
+    ctx.parentNode.textContent="추세 차트를 불러오지 못했습니다.";
+    return;
+  }
   const rising=item.history.at(-1)?.value>=item.history[0]?.value;
   charts.push(new Chart(ctx,{type:'line',data:{labels:item.history.map(row=>row.month),datasets:[{data:item.history.map(row=>row.value),borderColor:rising?'#dc2626':'#2563eb',backgroundColor:rising?'rgba(220,38,38,.08)':'rgba(37,99,235,.08)',fill:true,borderWidth:2.5,tension:.22,pointRadius:2.5,pointHoverRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:context=>`${number(context.raw,4)} ${item.unit}`}}},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:7}},y:{grace:'8%',ticks:{callback:value=>number(value,Math.abs(value)>=100?0:2)}}}}}));
 }
 async function init(){
   try{
-    const response=await fetch(`data/market_snapshot.json?v=${Date.now()}`);
+    const response=await fetch('data/market_snapshot.json',{cache:'no-cache'});
     if(!response.ok)throw new Error(`HTTP ${response.status}`);
     const data=await response.json();
     $('#marketDate').textContent=data.market_date||'—';
-    $('#updatedAt').textContent=`확인 ${new Date(data.updated_at).toLocaleString('ko-KR')}`;
+    $('#updatedAt').textContent=`확인 ${new Date(data.updated_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} 한국시간${Date.now()-Date.parse(data.updated_at)>36*3600000?' · 수집 지연':''}`;
     $('#marketNav').innerHTML=data.categories.map(item=>`<a href="#${item.id}">${item.title}</a>`).join('');
     $('#marketSections').innerHTML=data.categories.map(section).join('');
     $('#trendCharts').innerHTML=data.charts.map(trend).join('');
