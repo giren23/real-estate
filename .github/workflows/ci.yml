@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          python -m pytest -q --deselect tests/test_investment_briefing.py::test_daily_generator_archives_by_date_and_reorders_pages 2>&1 | tee pytest.log
+          python -m pytest -q 2>&1 | tee pytest.log
       - name: JavaScript syntax
         id: javascript
         continue-on-error: true

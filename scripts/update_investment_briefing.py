@@ -93,10 +93,13 @@ def interpretation(items: dict[str, dict]) -> tuple[str, str, list[str]]:
         except (TypeError, ValueError):
             continue
     positive = sum(value > 0 for value in values)
-    if values and positive >= 2:
+    if len(values) < 2:
+        regime = "주요 지수의 전일 대비 자료가 부족합니다"
+        stance = "시장 방향 판단을 보류합니다."
+    elif positive >= 2:
         regime = "주요 지수의 위험선호가 비교적 넓게 이어지는 아침"
         stance = "추격 매수보다 상승 폭과 거래 확산을 확인하며 분할 접근할 구간입니다."
-    elif values and positive == 0:
+    elif all(value < 0 for value in values):
         regime = "주요 지수의 위험회피가 겹친 아침"
         stance = "신규 비중 확대보다 현금·손실 한도와 보유 종목의 지지선을 먼저 점검할 구간입니다."
     else:
@@ -193,8 +196,8 @@ def build_payload(day: str) -> dict:
             "id": "verdict", "title": "1. 오늘 한 줄 결론", "subtitle": "아침 브리핑의 핵심 판단",
             "summary": f"{regime}. {stance}",
             "details": [
-                f"간밤 S&P 500은 {sp500['value']} ({sp500['change']}), NASDAQ은 {metric(items.get('nasdaq'))['value']} ({metric(items.get('nasdaq'))['change']})로 마감했습니다.",
-                f"국내 기준점인 KOSPI는 {kospi['value']} ({kospi['change']})입니다. 오늘은 지수보다 금리·유가·환율 변화가 업종별 방향을 가를 가능성을 먼저 점검합니다.",
+                f"S&P 500은 {sp500['date']} 기준 {sp500['value']} ({sp500['change']}), NASDAQ은 {metric(items.get('nasdaq'))['date']} 기준 {metric(items.get('nasdaq'))['value']} ({metric(items.get('nasdaq'))['change']})입니다.",
+                f"KOSPI는 {kospi['date']} 기준 {kospi['value']} ({kospi['change']})입니다. 금리·유가·환율 변화와 업종별 흐름을 함께 확인합니다.",
             ],
             "metrics": metrics(("sp500", "kospi", "krw_usd", "us10y", "wti", "gold")), "checks": checks,
             "scenarios": [

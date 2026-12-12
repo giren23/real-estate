@@ -48,7 +48,7 @@ jobs:
       - name: Install pinned test dependencies
         run: python -m pip install --disable-pip-version-check -r requirements-news-ci.txt
       - name: Verify all offline contracts including tests/test_research_contract.py
-        run: python -m pytest tests -q -p no:cacheprovider --deselect tests/test_investment_briefing.py::test_daily_generator_archives_by_date_and_reorders_pages
+        run: python -m pytest tests -q -p no:cacheprovider
       - name: Check news browser scripts
         run: |
           node --check web/news.js
@@ -148,7 +148,7 @@ jobs:
         # Independent of slow macro sources; failed bodies preserve verified summaries.
         run: python scripts/update_economic_news.py --backfill-days 2 --limit-per-day 60 --archive-enrich-limit 20
       - name: Verify generated news and recovery contracts
-        run: python -m pytest -q tests/test_news_source_recovery.py tests/test_news_operational_review.py tests/test_news_quality_regression.py tests/test_news_structured_summary.py tests/test_ranked_news_archive.py tests/test_news_review_regression.py tests/test_cloud_news_workflow.py
+        run: python -m pytest -q tests/test_news_source_recovery.py tests/test_news_operational_review.py tests/test_news_quality_regression.py tests/test_news_structured_summary.py tests/test_ranked_news_archive.py tests/test_news_review_regression.py tests/test_cloud_news_workflow.py tests/test_economic_context.py::test_news_archive_has_historical_days_and_articles
       - name: Upload recovery metrics
         if: always()
         uses: actions/upload-artifact@v4

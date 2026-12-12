@@ -2793,6 +2793,28 @@ def write_day(target: date, items: list[dict[str, object]]) -> None:
     atomic_write_json(NEWS_DIR / f"{target.isoformat()}.json", payload)
 
 
+def latest_headlines(items, limit=12):
+    """Only promote original, secure source links. Keep other records in their day files."""
+    selected = []
+    for item in items:
+        sources = item.get("sources")
+        if not isinstance(sources, list) or not sources or not isinstance(sources[0], dict):
+            continue
+        url = str(sources[0].get("url") or "")
+        try:
+            parsed = urlparse(url)
+            if not (url.startswith("https://") and parsed.hostname and not parsed.username
+                    and parsed.port in (None, 443) and not any(c.isspace() for c in url)):
+                continue
+        except ValueError:
+            continue
+        if is_publishable_detail(item) and not is_non_editorial_notice(item):
+            selected.append(item)
+            if len(selected) >= limit:
+                break
+    return selected
+
+
 def rebuild_index() -> None:
     archives: list[dict[str, object]] = []
     all_items: list[dict[str, object]] = []
@@ -2857,13 +2879,13 @@ def rebuild_index() -> None:
         "updated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "archive_days": len(archives),
         "total_articles": len(all_items),
-        "latest_items": publishable_items[:12],
+        "latest_items": latest_headlines(publishable_items),
         "important_items": important_items,
         "latest_verified_archive": latest_verified_archive,
         "important_archive_date": important_archive_date,
         "importance_method": "원문 본문 확인을 필수로 하고, 시장 영향도·금리 결정·확정 발표·유사 보도 확산·매체 다양성·출처 신뢰도·공개 조회·반응을 종합해 산정. 연예·포토·비시장성 사건은 제외",
-        # Keep the first load light on mobile. Older days load on demand.
-        "items": all_items[:600],
+        # Full records remain in the dated files. Keep a small legacy preview.
+        "items": publishable_items[:12],
         "detailed_articles": len(publishable_items),
         "body_verified_articles": sum(item.get("article_body_status") in PUBLISHABLE_BODY_STATUSES for item in all_items),
         "statistics_only_articles": len(all_items) - len(publishable_items),

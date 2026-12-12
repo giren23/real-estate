@@ -198,9 +198,12 @@ def insight(category_id: str, items: list[dict]) -> str:
         return "현재 공개 데이터의 다음 갱신을 기다리고 있습니다."
     best = max(valid, key=lambda item: item["changes"]["day"])
     worst = min(valid, key=lambda item: item["changes"]["day"])
-    if category_id == "rates":
-        return f"전일 대비 {best['label']} {best['changes']['day']:+.1f}bp, {worst['label']} {worst['changes']['day']:+.1f}bp입니다."
-    return f"전일 기준 상승 폭은 {best['label']} {best['changes']['day']:+.2f}%, 하락 폭은 {worst['label']} {worst['changes']['day']:+.2f}%입니다."
+    def change_text(item):
+        change = item["changes"]["day"]
+        return f"{item['label']} {change:+.1f}bp" if category_id == "rates" else f"{item['label']} {change:+.2f}%"
+    if best["changes"]["day"] == worst["changes"]["day"]:
+        return f"전일 대비 {change_text(best)}입니다." if len(valid) == 1 else "전일 대비 변동 폭이 모두 같습니다."
+    return f"전일 대비 등락폭이 가장 큰 쪽과 작은 쪽은 각각 {change_text(best)}, {change_text(worst)}입니다."
 
 
 def main() -> None:

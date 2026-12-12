@@ -71,6 +71,17 @@ def test_unverified_new_day_keeps_the_latest_verified_news_visible(monkeypatch, 
     assert index['important_items'][0]['date'] == '2026-11-28'
 
 
+def test_bad_source_cannot_block_the_next_collection_or_replace_an_original_url():
+    from scripts import update_economic_news as news
+    rows = [{"id": n, "article_body_status": "full_text", "publication_status": "detail",
+             "sources": [{"url": url}]} for n, url in enumerate(
+                 ["http://example.org/old", "https://[", "", "https://example.org/verified",
+                  "https://example.org/failed", "https://example.org/other"])]
+    rows[4]["quality_gate"] = {"passed": False}
+    assert [row["id"] for row in news.latest_headlines(rows)] == [3, 5]
+    assert rows[0]["sources"][0]["url"] == "http://example.org/old"
+
+
 def test_default_archive_fallback_respects_an_explicit_page_selection():
     node = shutil.which('node')
     if not node:
