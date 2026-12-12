@@ -29,13 +29,15 @@ jobs:
         run: python -m pip install --disable-pip-version-check pytest==8.4.2
       - name: Build today's clean investment briefing
         run: python scripts/update_investment_briefing.py
+      - name: Compare verified company reports with completed trading sessions
+        run: python scripts/company_brief.py --edition morning
       - name: Verify briefing archive
-        run: python -m pytest -q tests/test_investment_briefing.py
+        run: python -m pytest -q tests/test_investment_briefing.py tests/test_company_brief.py
       - name: Commit today's briefing
         run: |
           git config user.name "investment-briefing-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add web/content/investment-briefing
+          git add web/content/investment-briefing web/content/company-news
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Daily 7AM investment briefing"
           git pull --rebase origin main
