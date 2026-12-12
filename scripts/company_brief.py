@@ -50,6 +50,9 @@ THESIS = [
     (r"소송|피소|기소|벌금|혐의|유출|조사 착수", "법적 위험",
      "배상액과 대응 비용이 현금흐름을 좌우합니다. 관계사 사건은 상장사의 부담 범위부터 확인해야 합니다.",
      "책임 범위가 제한되면 불확실성 완화", "배상 의무나 충당금이 현실화되면 이익 하향 압력", "공시의 소송 금액과 충당금"),
+    (r"임상.{0,20}(실패|중단|미충족)|허가.{0,6}(거절|반려)", "임상 차질",
+     "제품 출시가 늦어지면 개발비 회수 가능성이 낮아지고 추가 자금이 필요할 수 있습니다.",
+     "대체 허가 경로나 자금 확보가 확인되면 불확실성 완화", "개발비 손상이나 조기 상환으로 자금 부담 증가", "회사 공시의 후속 시험 계획과 상환 일정"),
     (r"임상|신약|FDA|품목허가", "임상·허가",
      "허가 일정은 제품 매출의 시작 시점과 추가 연구비 부담을 바꿉니다.",
      "유효성 입증과 허가 일정 구체화 시 기대 회복", "시험 지연·손상차손·추가 증자 시 부담", "임상 결과 공시와 현금 소진 속도"),
@@ -62,14 +65,20 @@ THESIS = [
     (r"수주|공급계약|공급 계약|계약 체결|계약 해지", "수주·계약",
      "계약액은 매출 인식 시점과 원가를 거쳐 이익에 반영됩니다.",
      "납품과 대금 회수가 예정대로 진행되면 매출 가시성 개선", "납기 지연이나 원가 상승 시 수익성 악화", "계약 공시와 실제 인도 일정"),
+    (r"공장.{0,14}(신설|문을 열|문을 여|착공|증설|준공|가동)|설비투자|설비 투자|생산시설.{0,28}투입", "설비투자",
+     "초기 투자로 현금 유출이 늘 수 있습니다. 이후 수주와 가동률이 고정비를 감당할 수 있는지가 관건입니다.",
+     "고객사 주문이 늘고 가동률이 오르면 단위당 원가 하락", "일정 지연이나 낮은 가동률로 비용 부담 지속", "실제 투자액과 양산 시점, 고객사 주문"),
     (r"가이던스|매출 전망|실적 전망|매출 목표|예상.*웃돌|시장 예상.*하회", "실적 전망",
      "회사 전망이 시장의 이익 예상치를 바꾸려면 실제 매출과 마진이 뒷받침돼야 합니다.",
      "주문 증가와 마진 방어가 확인되면 이익 추정치 상향 여지", "매출 목표 미달 또는 비용 증가 시 기대 반납", "다음 분기 매출 가이던스와 매출총이익률"),
     (r"영업익|영업이익|순이익|매출|실적|흑자|적자|주당순익", "실적",
      "매출 증가분이 주주에게 귀속되는 이익과 현금으로 이어지는지가 관건입니다.",
      "영업이익률과 영업현금흐름이 함께 개선되면 재평가 여지", "일회성 이익이나 비용 증가가 확인되면 상승 제한", "분기보고서의 지배주주 순이익과 현금흐름"),
+    (r"(낸드|메모리|D램|반도체).{0,20}(현물|고정거래가)", "메모리 가격",
+     "현물 가격과 장기 계약 가격은 다르게 움직일 수 있습니다. 계약 단가까지 내려가면 수익성이 약해질 수 있습니다.",
+     "재고가 줄고 계약 가격이 반등하면 마진 회복 가능", "계약 가격까지 하락하면 이익 전망 하향 위험", "분기 평균 판매단가와 재고, 고정거래가격"),
     (r"HBM|낸드|D램|메모리|반도체|GPU", "반도체 수요",
-     "제품 단가와 출하량이 함께 움직여야 매출 변화가 이익으로 이어집니다.",
+     "제품 단가와 출하량, 생산 원가가 영업이익에 미치는 영향을 함께 봐야 합니다.",
      "고객 주문과 판매 단가가 함께 오르면 이익 개선 기대", "가격 하락과 재고 증가가 겹치면 마진 압박", "출하량·평균 판매단가·재고"),
     (r"출시|신제품|판매량|판매가|출고가|공개했|내놨어요|선보였", "제품·판매",
      "판매 대수와 실제 판매 단가가 개발·마케팅 비용을 얼마나 상쇄하는지가 중요합니다.",
@@ -121,6 +130,7 @@ def extract(row, asof):
     body = " ".join(chunks)
     if not re.search("[가-힣]{2}", body) or len(body) < 85:
         return None
+    sentences = re.split(r"(?<=[.!?])\s+|(?<=다) (?=[가-힣0-9])", body)
     choices = []
     for code, pattern in PATTERNS.items():
         match = pattern.search(body)
@@ -128,7 +138,7 @@ def extract(row, asof):
         sector = match and match.start()<130 and re.search("낸드|D램|메모리|반도체", title) and code in {"005930.KS","000660.KS","MU","NVDA","AVGO"}
         if not match or not (pattern.search(title) or sector):
             continue
-        first = next((s for s in re.split(r"(?<=[.!?])\s+|(?<=다) (?=[가-힣0-9])", body)
+        first = next((s for s in sentences
                       if pattern.search(s) and 22 <= len(s) <= 220 and s.strip('. ') != title.strip('. ')
                       and not re.search("매수|매도 추천|필자|목표가|구독|클릭|관련기사", s)), None)
         if not first:
@@ -140,6 +150,12 @@ def extract(row, asof):
         topic = next((t for t in THESIS if re.search(t[0], first, re.I)), None)
         if not topic:
             continue
+        if first in sentences:
+            i = sentences.index(first)
+            if i and re.search(r"현지|이곳|해당 지역|이 사업|이 계약", first):
+                context = sentences[i-1]
+                if len(context)+len(first) <= 210 and not re.search(r"클릭|구독|목표가|매수|추천", context):
+                    first = context.rstrip(".") + ". " + first
         choices.append((match.start(), code, first, topic))
     if not choices:
         return None
@@ -148,6 +164,7 @@ def extract(row, asof):
     score = 72-age + 8*int(bool(row.get("important"))) + 4*int(bool(re.search(r"\d", snippet))) - min(15, start/15)
     return dict(symbol=symbol, name=NAMES[symbol].split("|")[0], market="KR" if "." in symbol else "US",
                 headline=title, summary=snippet.rstrip(".")+"." if snippet[-1] not in "?!" else snippet,
+                basis=row["article_body_status"],
                 source=url, publisher=str(row.get("publisher") or "원문"), published_at=published.isoformat(timespec="seconds"),
                 theme=theme, path=path, upside=up, downside=down, check=check, score=score)
 

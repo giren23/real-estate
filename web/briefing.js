@@ -55,6 +55,7 @@
       section.subtitle="고정 관찰 목록 · 순서는 수익률이나 거래량 순위와 무관합니다.";
     }
     render(payload);
+    window.CompanyNews?.mountBriefing(payload.date);
     const dateLink=document.createElement("a");
     dateLink.className="brief-news-link";
     dateLink.href="news.html?date="+encodeURIComponent(payload.date);

@@ -22,6 +22,7 @@
   .market-page .important-news-group header small{font-size:12px}
 }
 </style>
+<link rel="stylesheet" href="company-news.css?v=1">
 </head>
 <body>
 <header class="market-topbar"><a href="./">← 실거래가로 돌아가기</a><span>MARKET SNAPSHOT &amp; MORNING BRIEF</span></header>
@@ -31,6 +32,7 @@
     <div><span>DAILY MARKET BRIEF</span><h1>📈 주식 시장 한 컷 브리핑</h1><p>주요 뉴스와 시장 지표를 함께 확인하세요. 각 지표의 기준일은 거래소별로 다를 수 있습니다.</p></div>
     <div class="market-date"><b id="marketDate">—</b><span>자료 기준일 · 지표별 차이 있음</span><small id="updatedAt">업데이트 확인 중</small></div>
   </header>
+  <section id="companyNews" class="company-news" aria-label="기업 뉴스와 주가 반응" hidden></section>
   <section id="editorialHub" class="editorial-hub" aria-labelledby="editorialTitle">
     <div class="editorial-hub-head">
       <div>
@@ -95,6 +97,7 @@
   <button type="button" class="editorial-dialog-close" aria-label="분석 닫기">×</button>
   <article id="editorialArticle" class="editorial-article"></article>
 </dialog>
+<script src="company-news.js?v=1"></script>
 <script src="market.js?v=6"></script>
 <script src="paper.js?v=5"></script>
 <script src="stocks.js?v=4"></script>

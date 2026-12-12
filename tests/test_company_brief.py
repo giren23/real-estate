@@ -33,6 +33,16 @@ def test_verified_company_selection():
     assert not cb.select([ROW], NOW+timedelta(days=4))
 
 
+def test_context_and_specific_catalyst_precede_generic_sector():
+    factory = {**ROW, "title": "인텔 반도체 후공정 공장 신설",
+               "article_summary": ["반도체 기업들이 말레이시아에 투자하고 있다. 인텔이 현지 후공정 공장 신설을 검토하고 있다고 밝혔다. 추가로 자금을 투입할지에 대해서는 아직 확정하지 않았다."]}
+    result = cb.extract(factory, NOW)
+    assert result["theme"] == "설비투자" and "말레이시아" in result["summary"]
+    loss = {**ROW, "title": "알테오젠 임상 중단", "article_summary": [
+        "알테오젠이 임상 시험을 중단했다고 발표했다. 시험을 다시 시작할지 여부와 추가 자금이 필요한지에 대해서는 회사가 구체적인 계획을 추후 공시하겠다고 설명했다."]}
+    assert cb.extract(loss, NOW)["theme"] == "임상 차질"
+
+
 def bars(symbol, prices):
     local = cb.KST if symbol.endswith(".KS") else cb.NY
     return {dt.date(): (dt, price, False) for n, price in enumerate(prices)

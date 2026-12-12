@@ -1,0 +1,111 @@
+.company-news {
+  --cn-brand: #503386;
+  --cn-muted: #675f77;
+  --cn-stroke: #e3dfeb;
+  background: #fff;
+  color: #272139;
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid var(--cn-stroke);
+  border-radius: 18px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.company-news[hidden] { display: none; }
+.market-page > .company-news { margin: 18px 0; }
+.company-news :is(h2,h3,p,dd,dl) { margin: 0; }
+.company-news .cn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.company-news .cn-title > div > span {
+  color: var(--cn-brand);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.company-news h2 { font-size: clamp(20px,2vw,24px); line-height: 1.45; letter-spacing: -.035em; }
+.company-news .cn-asof, .company-news .cn-source, .company-news .cn-dates {
+  font-size: 12px;
+  color: var(--cn-muted);
+  font-weight: 500;
+}
+.company-news .cn-note, .company-news .cn-method {
+  color: var(--cn-muted);
+  font-size: 13px;
+  margin-top: 8px;
+}
+.company-news .cn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.company-news .company-card {
+  min-width: 0;
+  padding: clamp(14px, 1.7vw, 20px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--cn-stroke);
+  background: linear-gradient(165deg, #f9f8fe, white 38%);
+}
+.company-news .company-card:only-child { grid-column: 1/-1; }
+.company-news h3 { font-size: 19px; line-height: 1.45; letter-spacing: -.02em; }
+.company-news h3 small { display: inline-block; font-size: 12px; color: var(--cn-muted); letter-spacing: 0; }
+.company-news .cn-tag { padding: 3px 9px; color: var(--cn-brand); border-radius: 7px; font-size: 12px; font-weight: 750; background: #eee9fb; }
+.company-news .company-card p { margin: 0 0 10px; }
+.company-news .company-card .cn-story { margin: 10px 0 4px; font-size: 15px; line-height: 1.65; }
+.company-news .company-card strong { color: var(--cn-brand); margin-right: 4px; }
+.company-news .cn-source a { color: var(--cn-brand); text-underline-offset: 3px; text-decoration: underline; }
+.company-news .cn-prices {
+  margin: 13px 0;
+  padding: 12px 14px;
+  background: #f4f5f9;
+  border-radius: 11px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.company-news .cn-period { margin-bottom: 5px; font-weight: 700; color: #524762; }
+.company-news .cn-return { font-weight: 650; }
+.company-news .cn-return b { display: inline-block; margin-right: 5px; font-size: 19px; letter-spacing: -.02em; }
+.company-news .cn-return span { white-space: nowrap; display: inline-block; }
+.company-news .cn-spark { color: #6041a0; width: 97px; height: 34px; }
+.company-news .cn-compare {
+  display: flex;
+  gap: 2px 14px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #dedfea;
+}
+.company-news .cn-up { color: #b22e43; }
+.company-news .cn-down { color: #185cbd; }
+.company-news summary { display: list-item; cursor: pointer; font-size: 13px; padding: 9px 0; color: var(--cn-brand); font-weight: 700; }
+.company-news summary::marker { color: var(--cn-brand); }
+.company-news summary:focus-visible, .company-news a:focus-visible { outline: 2px solid #6f47b0; outline-offset: 2px; }
+.company-news .cn-more { margin-top: auto; border-top: 1px solid var(--cn-stroke); }
+.company-news .cn-more summary { padding-bottom: 0; }
+.company-news .cn-more dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 12px; margin: 10px 0; }
+.company-news .cn-more dt { font-weight: 750; }
+.company-news .cn-rest { margin-top: 12px; }
+.company-news .cn-rest > summary { border-radius: 9px; background: #f6f4fa; padding: 11px 14px; }
+.company-news .cn-method summary { color: var(--cn-muted); font-weight: 600; padding-bottom: 0; }
+.company-news .cn-method p { margin-top: 7px; }
+@media(max-width:810px) {
+  .company-news .cn-grid { grid-template-columns: minmax(0,1fr); }
+  .company-news .cn-spark { width: 78px; }
+}
+@media(max-width:450px) {
+  .company-news, .company-news .company-card { padding: 12px; }
+  .company-news .cn-prices { padding: 10px; }
+  .company-news .cn-return span { display: block; }
+  .company-news .cn-row { gap: 4px; }
+  .company-news .cn-compare { font-size: 12px; gap: 2px 8px; }
+  .company-news .cn-spark { width: 60px; }
+}
