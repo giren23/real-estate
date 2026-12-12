@@ -1,13 +1,19 @@
 /* Shared compact navigation for archives and filtered lists. */
 .site-pager[hidden],.archive-toolbar [hidden],.feed-tools [hidden]{display:none!important}
 nav.site-pager{display:flex;flex-flow:row wrap;align-items:center;justify-content:center;gap:10px 18px;margin:16px 0;padding:0;font:inherit;container-type:inline-size;line-height:1.35}
-.site-pager .pager-steps,.site-pager .pager-jump{display:flex;align-items:center;justify-content:center;gap:4px;margin:0}
+.site-pager .pager-steps,.site-pager .pager-numbers,.site-pager .pager-jump{display:flex;align-items:center;justify-content:center;gap:4px;margin:0}
+.site-pager .pager-numbers{margin-inline:6px}
 .site-pager .pager-key,.site-pager .pager-jump button,.site-pager .pager-jump input{
   display:inline-grid;place-items:center;box-sizing:border-box;min-width:36px;width:auto;height:38px;margin:0;padding:0 7px;
   font:650 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-decoration:none;white-space:nowrap;
   color:#44385e;background:#fff;border:1px solid #e0dce9;border-radius:9px;box-shadow:none;cursor:pointer;
 }
-.site-pager .pager-key.prev,.site-pager .pager-key.next{font-size:23px;font-weight:500;padding-bottom:3px}
+.site-pager .pager-action{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:60px;padding:0 8px;font-size:13px;background:#faf8ff}
+.site-pager .pager-action::before,.site-pager .pager-action::after{font:500 19px/1 Arial,sans-serif}
+.site-pager .pager-action.first::before{content:"«"}
+.site-pager .pager-action.prev::before{content:"‹"}
+.site-pager .pager-action.next::after{content:"›"}
+.site-pager .pager-action.last::after{content:"»"}
 .site-pager .pager-key:disabled{color:#aaa4b3;background:#f8f7fa;cursor:default}
 .site-pager .pager-key:not(:disabled):hover,.site-pager .pager-jump button:hover{background:#f0ebfd;border-color:#a997ce}
 .site-pager .pager-key[aria-current="page"],.site-pager .pager-key[aria-current="page"]:hover{color:white;background:#4b347e;border-color:#4b347e;font-weight:800}
@@ -16,19 +22,22 @@ nav.site-pager{display:flex;flex-flow:row wrap;align-items:center;justify-conten
 .site-pager .pager-info,.site-pager .pager-jump{color:#655c78;font-size:13px;font-weight:600}
 .site-pager .pager-jump input{width:58px;cursor:text;text-align:center;padding:0 3px}
 .site-pager .pager-jump button{padding:0 12px;background:#f6f4fb;margin-left:4px}
-@container (max-width:385px){
-  .site-pager .pager-steps{gap:2px}
-  .site-pager .pager-key{min-width:clamp(25px,9.6cqi,36px);padding:0 3px;font-size:13px;height:38px}
-  .site-pager .pager-gap{width:12px}
+@container (max-width:535px){
+  .site-pager .pager-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,340px);gap:7px 4px}
+  .site-pager .pager-numbers{grid-row:1;grid-column:1/-1;margin:0;gap:4px}
+  .site-pager .pager-key{min-width:min(42px,17cqi);height:42px;padding:0 3px}
+  .site-pager .pager-action{gap:3px;padding:0 2px;height:40px;min-width:0}
+  .site-pager .pager-gap{width:16px}
 }
-@container (max-width:280px){
-  .site-pager .pager-steps{flex-wrap:wrap}
-  .site-pager .pager-key{min-width:25px;font-size:12px;padding:0 2px}
+@container (max-width:250px){
+  .site-pager .pager-numbers{gap:2px;flex-wrap:wrap}
+  .site-pager .pager-key{font-size:12px;padding:0 1px}
+  .site-pager .pager-action::before,.site-pager .pager-action::after{display:none}
 }
 .archive-toolbar,.feed-tools,.list-range,.news-day-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
 .archive-toolbar,.feed-tools{color:#53486c;font-size:14px;font-weight:650}
 .archive-toolbar{border:1px solid #e4dfef;border-radius:14px;background:white;padding:12px 16px;margin:18px 0 14px}
-.archive-toolbar .site-pager{margin:0;flex:1 1 475px;justify-content:flex-end;min-width:0;container-type:normal}
+.archive-toolbar .site-pager{margin:0;flex:1 1 475px;justify-content:flex-end;min-width:0;container-type:inline-size}
 .archive-toolbar select,.feed-tools select,.feed-tools input,.news-day-actions button,.feed-retry{box-sizing:border-box;min-height:38px;background:#fff;border:1px solid #d9d3e5;border-radius:8px;padding:6px 10px;color:#382955;font:inherit;max-width:100%}
 .archive-toolbar select,.feed-tools select{margin-left:6px}
 .feed-tools input{flex:1 1 210px;max-width:380px;min-width:0}

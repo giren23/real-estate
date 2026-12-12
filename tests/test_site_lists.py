@@ -42,11 +42,17 @@ const assert=require("node:assert/strict"),fs=require("node:fs");
 global.window={};
 require("./web/pagination.js");
 const p=global.SitePager=window.SitePager;
-for(const total of [1,5,7,8,10,80,1000]){
+assert.deepEqual(p.numbers(0,1),[]);
+assert.deepEqual(p.numbers(74,1),[1,2,3,null,74]);
+assert.deepEqual(p.numbers(74,32),[31,32,33,null,74]);
+assert.deepEqual(p.numbers(74,74),[70,71,72,73,74]);
+for(const total of [1,2,3,4,5,6,7,8,10,74,80,1000]){
   for(let n=1;n<=total;n++){
     const keys=p.numbers(total,n);
-    assert.ok(keys.length<=7);
-    assert.equal(keys[0],1);assert.equal(keys.at(-1),total);
+    assert.ok(keys.length<=5);
+    if(n<=2)assert.equal(keys[0],1);
+    assert.equal(keys.at(-1),total);
+    assert.ok(keys.filter(value=>value===null).length<=1);
     assert.ok(keys.includes(n));
     if(n>1)assert.ok(keys.includes(n-1));
     if(n<total)assert.ok(keys.includes(n+1));

@@ -5,10 +5,11 @@
   function numbers(total, page) {
     total = Math.max(0, integer(total));
     page = clamp(page, total);
-    if (total <= 7) return Array.from({length: total}, (_, i) => i + 1);
-    if (page <= 4) return [1, 2, 3, 4, 5, null, total];
-    if (page >= total - 3) return [1, null, total-4, total-3, total-2, total-1, total];
-    return [1, null, page-1, page, page+1, null, total];
+    if (total <= 5) return Array.from({length: total}, (_, i) => i + 1);
+    // The dedicated first-page control stays visible as the number window moves.
+    const start = Math.max(1, page - 1);
+    if (start + 4 >= total) return [total-4, total-3, total-2, total-1, total];
+    return [start, start+1, start+2, null, total];
   }
   function slice(items, page, size) {
     const total = Math.ceil(items.length / size);
@@ -25,20 +26,23 @@
     const group = document.createElement("div");
     group.className = "pager-steps";
     nav.append(group);
-    const go = value => {
+    const digits = document.createElement("div");
+    digits.className = "pager-numbers";
+    const go = (value, kind) => {
       const next = clamp(value, total);
       if (next === current) return;
       if (!change) return location.assign(href(next));
       change(next);
-      nav.querySelector('[aria-current="page"]')?.focus({preventScroll: true});
+      const repeat = kind && nav.querySelector("." + kind + ":not(:disabled)");
+      (repeat || nav.querySelector('[aria-current="page"]'))?.focus({preventScroll: true});
     };
     function control(value, text, name, kind = "") {
-      const disabled = value < 1 || value > total;
+      const disabled = value < 1 || value > total || (kind && value === current);
       const el = document.createElement(href && !disabled ? "a" : "button");
       if (el.tagName === "A") el.href = href(value);
       else { el.type = "button"; el.disabled = disabled; }
-      if (kind && el.tagName === "A") el.rel = kind;
-      el.className = "pager-key " + kind;
+      if ((kind === "prev" || kind === "next") && el.tagName === "A") el.rel = kind;
+      el.className = kind ? "pager-key pager-action " + kind : "pager-key";
       el.textContent = text;
       el.setAttribute("aria-label", name);
       el.title = name;
@@ -46,24 +50,26 @@
       if (change && !disabled) el.onclick = event => {
         if (href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
         event.preventDefault();
-        go(value);
+        go(value, kind);
       };
-      group.append(el);
+      (kind ? group : digits).append(el);
     }
-    control(current-1, "‹", "이전 페이지", "prev");
+    control(1, "처음", "첫 페이지", "first");
+    control(current-1, "이전", "이전 페이지", "prev");
+    group.append(digits);
     for (const n of numbers(total, current)) {
       if (n === null) {
         const gap = document.createElement("span");
         gap.className = "pager-gap";
         gap.setAttribute("aria-hidden", "true");
         gap.textContent = "…";
-        group.append(gap);
+        digits.append(gap);
       } else {
-        const edge = n === total ? "마지막 페이지 · " : n === 1 ? "첫 페이지 · " : "";
-        control(n, String(n), edge + n + "페이지" + (description ? " · " + description(n) : ""));
+        control(n, String(n), n + "페이지" + (description ? " · " + description(n) : ""));
       }
     }
-    control(current+1, "›", "다음 페이지", "next");
+    control(current+1, "다음", "다음 페이지", "next");
+    control(total, "끝", "마지막 페이지", "last");
     if (label) {
       const status = document.createElement("span");
       status.className = "pager-info";
