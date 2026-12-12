@@ -189,7 +189,7 @@
       const importantDate=news?.important_archive_date;
       updated.textContent=[last?`뉴스 수집 ${last}${delayed?" · 갱신 지연":""}`:"뉴스 갱신일 확인 불가",
         importantDate && importantDate!==last ? "중요 뉴스 "+importantDate:"",
-        automatic?.updated_at ? "분석 갱신 "+formatDate(automatic.updated_at):""].filter(Boolean).join(" · ");
+        automatic?.updated_at ? "분석 갱신 "+formatDate(String(automatic.updated_at).slice(0,10)):""].filter(Boolean).join(" · ");
       if (!news && importantList) importantList.textContent="뉴스 자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
       hub.querySelectorAll("[data-editorial-id]").forEach(button => button.addEventListener("click", () => openArticle(button.dataset.editorialId)));
       importantList?.querySelectorAll("[data-editorial-id]").forEach(button => button.addEventListener("click", () => openArticle(button.dataset.editorialId)));

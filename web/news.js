@@ -34,6 +34,7 @@
   const queryInput=$("newsSearch"), grid=$("newsGrid");
   function href(page, list=1) {
     const values=new URLSearchParams({page:String(page)});
+    if (archives[page-1]?.date) values.set("date",archives[page-1].date);
     if (list>1) values.set("list",String(list));
     if (activeRegion) values.set("region",activeRegion);
     if (activeCategory) values.set("category",activeCategory);
@@ -63,7 +64,7 @@
     const filters=[regionLabel[activeRegion],activeCategory,activeSource,query&&`“${queryInput.value.trim()}”`].filter(Boolean);
     $("newsActiveFilter").textContent=filters.join(" · ")||"전체 기사";
     $("newsReset").hidden=!filters.length;
-    $("newsCount").textContent=`${archives[currentPage-1]?.date||""} 수집 · ${items.length.toLocaleString()}건 중 ${filtered.length.toLocaleString()}건${filtered.length?` · ${page.start}–${page.end}번째`:""}`;
+    $("newsCount").textContent=`${archives[currentPage-1]?.date||""} 수집 · 상세 ${items.length.toLocaleString()}건${filters.length?` · 검색 ${filtered.length.toLocaleString()}건`:""}${filtered.length?` · ${page.start}–${page.end}번째`:""}`;
     grid.innerHTML=filtered.length?page.rows.map(card).join(""):`<p class="news-empty">${items.length?"선택한 날짜에 조건과 맞는 기사가 없습니다. 필터를 초기화하거나 날짜를 변경해 주세요.":"이 날짜에는 본문 검증을 통과한 기사가 없습니다. 다른 날짜를 선택해 주세요."}</p>`;
     pager.mount($("newsPaginationBottom"),page.total,articlePage,{
       label:"기사 목록",href:n=>href(currentPage,n),change:n=>{articlePage=n;render();pager.reveal($("newsCount"));}
@@ -117,7 +118,12 @@
     const data=await response.json(),overrideById=new Map((overrides.items||[]).map(item=>[item.id,item]));
     const apply=item=>applyOverride(item,overrideById.get(item.id));
     archives=data.archives||[];recoveryQueue=data.recovery_queue||[];
-    currentPage=defaultArchivePage(archives,data.latest_verified_archive,params.get("page"));
+    const requested=params.get("date"), found=archives.findIndex(row=>row.date===requested);
+    if (requested && found<0) {
+      $("newsDelay").hidden=false;
+      $("newsDelay").textContent="선택한 날짜에 보관된 기사가 없습니다. 아래에 최근 수집일을 표시합니다.";
+    }
+    currentPage=found>=0?found+1:defaultArchivePage(archives,data.latest_verified_archive,requested?null:params.get("page"));
     activeCategory=categories.includes(params.get("category"))?params.get("category"):"";
     activeRegion=Object.hasOwn(regionLabel,params.get("region"))?params.get("region"):"";
     activeSource=params.get("source")||"";
@@ -147,6 +153,8 @@
       records=payload.items||[];
     }
     items=records.map(apply).filter(canShow).filter(item=>!isAdministrativeNotice(item));
+    items.sort((a,b)=>Number(isImportant(b))-Number(isImportant(a))||
+      String(publishedTimeOf(b)).localeCompare(String(publishedTimeOf(a))));
     categoryChips();render(false);
   }
   $("newsSize").onchange=()=>{pageSize=Number($("newsSize").value);filterChanged();};

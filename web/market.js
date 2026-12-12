@@ -25,11 +25,17 @@ function sparkline(item){
   const color=values.at(-1)>=values[0]?'#dc2626':'#2563eb';
   return `<svg viewBox="0 0 100 34" aria-label="13개월 미니 추세"><polyline points="${points}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
+function observation(item){
+  const d=item.date||"기준일 미제공";
+  return Date.parse(marketDate)-Date.parse(d)>7*86400000
+    ? `<small class="market-lag">${d} · 7일 초과</small>` : `<small>${d}</small>`;
+}
+let marketDate;
 function section(category){
   return `<article class="market-card" id="${category.id}">
     <details open><summary><span>${category.title}<small>${category.note}</small></span><b>${category.items.length}개</b></summary>
     <div class="table-scroll"><table><thead><tr><th>지표</th><th>현재</th><th>전일</th><th>1주</th><th>1개월</th><th>3개월</th><th>추세</th></tr></thead><tbody>
-    ${category.items.map(item=>`<tr><th>${item.label}<small>${item.date}</small></th><td class="current">${current(item)}</td><td>${signed(item.changes.day,item.change_unit)}</td><td>${signed(item.changes.week,item.change_unit)}</td><td>${signed(item.changes.month,item.change_unit)}</td><td>${signed(item.changes.quarter,item.change_unit)}</td><td class="spark">${sparkline(item)}</td></tr>`).join('')}
+    ${category.items.map(item=>`<tr><th>${item.label}${observation(item)}</th><td class="current">${current(item)}</td><td>${signed(item.changes.day,item.change_unit)}</td><td>${signed(item.changes.week,item.change_unit)}</td><td>${signed(item.changes.month,item.change_unit)}</td><td>${signed(item.changes.quarter,item.change_unit)}</td><td class="spark">${sparkline(item)}</td></tr>`).join('')}
     </tbody></table></div><p class="market-insight">💡 ${category.insight}</p></details></article>`;
 }
 function trend(item,index){
@@ -49,6 +55,7 @@ async function init(){
     const response=await fetch('data/market_snapshot.json',{cache:'no-cache'});
     if(!response.ok)throw new Error(`HTTP ${response.status}`);
     const data=await response.json();
+    marketDate=data.market_date;
     $('#marketDate').textContent=data.market_date||'—';
     $('#updatedAt').textContent=`확인 ${new Date(data.updated_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} 한국시간${Date.now()-Date.parse(data.updated_at)>36*3600000?' · 수집 지연':''}`;
     $('#marketNav').innerHTML=data.categories.map(item=>`<a href="#${item.id}">${item.title}</a>`).join('');

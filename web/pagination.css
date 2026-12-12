@@ -114,3 +114,13 @@ nav.site-pager{display:flex;flex-flow:row wrap;align-items:center;justify-conten
  .recent-feed>summary{display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
  .recent-feed>summary small{grid-column:2;padding:0}
 }
+
+.brief-summary .brief-news-link{display:inline-block;margin-top:10px;color:#503583;font-weight:700;font-size:14px;text-underline-offset:3px}
+.brief-summary .brief-news-link:hover{color:#27124a}
+
+.brief-summary h2,.brief-summary p,.briefing-hero p,.freshness-alert{word-break:keep-all;overflow-wrap:anywhere}
+.brief-summary h2{text-wrap:balance}
+@media(max-width:600px){
+  .briefing-page .brief-summary h2{font-size:20px;line-height:1.4}
+  .briefing-page .brief-summary p,.briefing-page .brief-detail,.briefing-page .brief-section-summary{font-size:15px}
+}
