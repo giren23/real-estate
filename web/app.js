@@ -6,6 +6,7 @@ const AREA_TREND_WINDOWS = [[1,"최근 1개월"],[3,"최근 3개월"],[6,"최근
 const DIVIDED_AREA_CITY_BY_PREFIX = {"4111":"수원시","4113":"성남시","4117":"안양시","4119":"부천시","4127":"안산시","4128":"고양시","4146":"용인시","4159":"화성시","4311":"청주시","4413":"천안시","4511":"전주시","4711":"포항시","4812":"창원시"};
 let localApi = false, cloudArchiveApi = false, localMeta = {};
 let publicShardManifest = null;
+let tradeCollectionStatus;
 const publicDistrictCache = new Map();
 const publicTradeBucketCache = new Map();
 const minorVersion = location.hostname.endsWith(".github.io") || new URLSearchParams(location.search).get("minor") === "1";
@@ -523,7 +524,13 @@ async function publicGroupTrades(group,payload){
 async function renderCollectionFreshness(){
   const element=byId("collectionFreshness");
   if(!element)return;
+  tradeCollectionStatus=null;
   const status=await fetchJson("data/collection_status.json?updated="+Date.now());
+  tradeCollectionStatus=status||{};
+  const panel=document.querySelector("#graphBoards .trade-compare"),board=activeBoard();
+  if(panel && board && globalThis.TradeCompare){
+    panel.outerHTML=TradeCompare.render(board.series,apartmentGroups,tradeCollectionStatus);
+  }
   const manifest=publicShardManifest;
   if(!manifest)return;
   const koreanDate=value=>value?new Date(value).toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"}):"";
@@ -1684,7 +1691,7 @@ function renderGraphBoards(){
       '<label>높이 <input id="graphHeight" type="range" min="260" max="720" step="10" value="'+shownChartHeight+'"><output id="graphHeightValue">'+shownChartHeight+'px</output></label>'+
       '<span class="graph-size-actions"><button id="alignEconomicCharts" type="button">경제지표 그래프 정렬</button><button id="resetAllGraphScales" type="button">그래프 배율 초기화</button></span></div>'+
     '<div class="price-chart-scroll"><div class="chart-wrap graph-chart-wrap" style="'+chartSizeStyle+'"><canvas class="price-chart" aria-label="'+esc(board.name)+' '+chartHeading+' 그래프"></canvas></div></div></section>'+
-    (globalThis.TradeCompare?.render(board.series,apartmentGroups) || "")+
+    (globalThis.TradeCompare?.render(board.series,apartmentGroups,tradeCollectionStatus) || "")+
     graphTradeHistoryHtml(board)+
     areaBenchmarkHtml(board)+
     developmentOpportunityPanelHtml(board)+

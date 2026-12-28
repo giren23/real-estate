@@ -58,6 +58,12 @@ def test_trade_windows_and_news_selection():
     assert.equal(a.now.n,3);assert.equal(a.prev.n,3);assert.equal(a.now.median,12);
     assert.equal(a.prev.median,10);assert.equal(Math.round(a.change),20);
     assert.equal(TradeCompare.compare(data.slice(1),84.9,day(0)).change,null);
+    const report={requested_months:['202612'],generated_at:day(0),region_months:[
+      {lawd_cd:'11111',deal_ym:'202612',status:'failed'},
+      {lawd_cd:'22222',deal_ym:'202612',status:'ok'}]};
+    assert.match(TradeCompare.coverage(report,'11111',day(0)),/2026.12/);
+    assert.equal(TradeCompare.coverage(report,'22222',day(0)),'');
+    assert.ok(TradeCompare.coverage(report,'33333',day(0)));
     const base={id:'1',title:'한국은행, 기준금리 2.5% 동결 발표',summary:'연내 추가 인하 가능성이 있다는 전망도 나왔다.',importance_score:33};
     const second={...base,id:'2',title:'한국은행 기준금리 2.5% 동결 발표',importance_score:45};
     const other={...base,id:'3',title:'한국은행 기준금리 2.0% 인하 발표'};
