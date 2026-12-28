@@ -23,15 +23,23 @@
   const sourceOf=item=>item.publisher||item.sources?.[0]?.publisher||(item.tags||[])[1]||"원문";
   const regionOf=item=>item.region||"domestic",regionLabel={domestic:"국내",us:"미국",global:"글로벌"};
   function preview(item) {
-    const key=value=>String(value||"").replace(/[\s\p{P}]/gu,"").toLowerCase();
-    const text=[item.summary,item.core_summary,...(Array.isArray(item.article_summary)?item.article_summary:[])].find(value=>typeof value==="string"&&key(value)&&key(value)!==key(item.title));
-    return text?`<span>${esc(text)}</span>`:"";
+    const line=NewsDigest.digest(item);
+    return line?`<span><b class="digest-label">${line.label}</b> ${esc(line.text)}</span>`:"";
   }
-  const card = item => `<article class="news-archive-card"><time datetime="${esc(publishedTimeOf(item))}">${esc(displayTime(publishedTimeOf(item)))}</time><div class="news-archive-body"><div class="news-card-taxonomy"><button type="button" data-region="${esc(regionOf(item))}">${esc(regionLabel[regionOf(item)]||"국내")}</button><button type="button" data-category="${esc(categoryOf(item))}">#${esc(categoryOf(item))}</button><button type="button" data-source="${esc(sourceOf(item))}">${esc(sourceOf(item))}</button></div><button type="button" class="news-title-button" data-id="${esc(item.id)}"><strong>${isImportant(item)?'<span class="important-prefix">[중요]</span> ':''}${esc(item.title)} ${statusBadge(item)}</strong>${preview(item)}</button></div></article>`;
+  function related(item) {
+    if(!item.related?.length)return "";
+    const buttons=item.related.map(r=>`<button type="button" data-id="${esc(r.id)}">${esc(sourceOf(r))} · ${esc(r.title)}</button>`).join("");
+    return `<details class="related"><summary>유사 기사 ${item.related.length}건</summary>${buttons}</details>`;
+  }
+  const card = item => `<article class="news-archive-card"><time datetime="${esc(publishedTimeOf(item))}">${esc(displayTime(publishedTimeOf(item)))}</time><div class="news-archive-body"><div class="news-card-taxonomy"><button type="button" data-region="${esc(regionOf(item))}">${esc(regionLabel[regionOf(item)]||"국내")}</button><button type="button" data-category="${esc(categoryOf(item))}">#${esc(categoryOf(item))}</button><button type="button" data-source="${esc(sourceOf(item))}">${esc(sourceOf(item))}</button></div><button type="button" class="news-title-button" data-id="${esc(item.id)}"><strong>${isImportant(item)?'<span class="important-prefix">[중요]</span> ':''}${esc(item.title)} ${statusBadge(item)}</strong>${preview(item)}</button>${related(item)}</div></article>`;
   const detail = item => window.EditorialReport ? window.EditorialReport.render(item,{kind:"news"}) : `<header class="editorial-article-head"><h2 id="editorialDialogTitle">${esc(item.title)}</h2><p>${esc(item.summary)}</p></header>`;
   const pager=window.SitePager, params=new URLSearchParams(location.search);
   let articlePage=pager.clamp(params.get("list"),Number.MAX_SAFE_INTEGER), pageSize=10, queuePage=1;
   const queryInput=$("newsSearch"), grid=$("newsGrid");
+  const order=$("newsOrder"),similar=$("similarNews");
+  if(["focus","recent","score"].includes(params.get("order"))) order.value=params.get("order");
+  similar.checked=params.get("group")!=="0";
+  order.onchange=similar.onchange=filterChanged;
   function href(page, list=1) {
     const values=new URLSearchParams({page:String(page)});
     if (archives[page-1]?.date) values.set("date",archives[page-1].date);
@@ -41,6 +49,8 @@
     if (activeSource) values.set("source",activeSource);
     if (queryInput.value.trim()) values.set("q",queryInput.value.trim());
     if (pageSize!==10) values.set("size",String(pageSize));
+    if(order.value!=="focus") values.set("order",order.value);
+    if(!similar.checked) values.set("group","0");
     return "?"+values;
   }
   function pageLinks() {
@@ -56,15 +66,16 @@
   }
   function render(sync=true) {
     const query=queryInput.value.trim().toLocaleLowerCase("ko");
-    const filtered=items.filter(item=>(!activeRegion||regionOf(item)===activeRegion)
+    const matches=items.filter(item=>(!activeRegion||regionOf(item)===activeRegion)
       &&(!activeCategory||categoryOf(item)===activeCategory)&&(!activeSource||sourceOf(item)===activeSource)
-      &&(!query||[item.title,item.summary,item.eyebrow,sourceOf(item),...(item.tags||[])].join(" ").toLocaleLowerCase("ko").includes(query)));
+      &&(!query||[item.title,item.summary,item.core_summary,item.article_summary,item.eyebrow,sourceOf(item),...(item.tags||[])].join(" ").toLocaleLowerCase("ko").includes(query)));
+    const filtered=NewsDigest.rank(matches,order.value,similar.checked);
     const page=pager.slice(filtered,articlePage,pageSize);
     articlePage=page.current;
     const filters=[regionLabel[activeRegion],activeCategory,activeSource,query&&`“${queryInput.value.trim()}”`].filter(Boolean);
     $("newsActiveFilter").textContent=filters.join(" · ")||"전체 기사";
     $("newsReset").hidden=!filters.length;
-    $("newsCount").textContent=`${archives[currentPage-1]?.date||""} 수집 · 상세 ${items.length.toLocaleString()}건${filters.length?` · 검색 ${filtered.length.toLocaleString()}건`:""}${filtered.length?` · ${page.start}–${page.end}번째`:""}`;
+    $("newsCount").textContent=`${archives[currentPage-1]?.date||""} 수집 · 상세 ${items.length.toLocaleString()}건${filters.length?` · 검색 ${matches.length.toLocaleString()}건`:""}${filtered.length?`${filtered.length<matches.length?` · ${filtered.length}묶음`:""} · ${page.start}–${page.end}번째`:""}`;
     grid.innerHTML=filtered.length?page.rows.map(card).join(""):`<p class="news-empty">${items.length?"선택한 날짜에 조건과 맞는 기사가 없습니다. 필터를 초기화하거나 날짜를 변경해 주세요.":"이 날짜에는 본문 검증을 통과한 기사가 없습니다. 다른 날짜를 선택해 주세요."}</p>`;
     pager.mount($("newsPaginationBottom"),page.total,articlePage,{
       label:"기사 목록",href:n=>href(currentPage,n),change:n=>{articlePage=n;render();pager.reveal($("newsCount"));}

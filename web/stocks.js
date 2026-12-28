@@ -40,8 +40,13 @@ async function init(){
     if ($('#briefingDate')) $('#briefingDate').textContent=data.briefing_date;
     if ($('#briefingUpdatedAt')) $('#briefingUpdatedAt').textContent=`업데이트 ${new Date(data.updated_at).toLocaleString('ko-KR')}`;
     $('#connection').innerHTML=connection(data.connection);
-    $('#marketGrid').innerHTML=data.market.map(marketCard).join('')||'<p class="empty">시장 자료를 준비 중입니다.</p>';
-    $('#watchlist').innerHTML=data.watchlist.map(watchCard).join('')||'<p class="empty">관심종목이 비어 있습니다. KIS 모의투자 연결 후 config/trading.json에 종목을 추가하세요.</p>';
+    const age = Date.now() - Date.parse(data.updated_at);
+    const outdated = !Number.isFinite(age) || age > 72*3600000 || age < 0;
+    if(outdated) {
+      $('#connection').textContent = '이전 모의투자 자료 · '+(data.briefing_date || '기준일 미상')+' 기준입니다. 당시 시세와 신호는 숨겼습니다.';
+    }
+    $('#marketGrid').innerHTML=outdated?'<a href="market.html#marketNav">최근 시장 지표 보기</a>':data.market.map(marketCard).join('')||'<p class="empty">시장 자료를 준비 중입니다.</p>';
+    $('#watchlist').innerHTML=outdated?'<a href="#pulse">종목별 종가와 수익률 보기</a>':data.watchlist.map(watchCard).join('')||'<p class="empty">관심종목이 비어 있습니다. KIS 모의투자 연결 후 config/trading.json에 종목을 추가하세요.</p>';
     $('#riskGrid').innerHTML=riskCards(data.risk);
     $('#safetyList').innerHTML=data.safety.map(item=>`<li>${escapeHtml(item)}</li>`).join('');
     $('#disclaimer').textContent=data.disclaimer;

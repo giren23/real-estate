@@ -19,13 +19,16 @@
 <script src="mania-theme.js?v=2"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <link rel="stylesheet" href="pagination.css?v=3">
+<link rel="stylesheet" href="mobile.css?v=1">
 </head>
 <body>
+<nav class="compact-nav" aria-label="투자 메뉴"><a href="index.html" aria-current="page">실거래</a><a href="market.html">주식</a><a href="news.html">뉴스</a><a href="briefing.html">브리핑</a><a href="analysis.html">분석</a></nav>
+
 <div id="minorVersionBadge" class="minor-version-badge" role="status" hidden>마이너 버전</div>
 <main>
 <header class="hero">
   <div>
-    <h1>Korean real estate prices</h1>
+    <h1><span>아파트 실거래가</span><span>Korean real estate prices</span></h1>
     <p class="hero-kicker">아파트 실거래가 탐색기 · 찾고, 고르고, 한눈에 비교하세요</p>
     <p class="hero-description">지역이나 아파트 단지를 검색하고, 이름을 붙인 그래프에 원하는 평형을 담아 장기 실거래가를 비교하고 저장하세요.</p>
   </div>
@@ -76,7 +79,7 @@
   </div>
   <form id="searchForm" class="search-bar">
     <label class="sr-only" for="searchInput">지역 또는 아파트 단지 검색</label>
-    <input id="searchInput" autocomplete="off" placeholder="예: 해운대, 우동, 반도보라빌" aria-controls="searchSuggestions" aria-expanded="false" />
+    <input id="searchInput" autocomplete="off" placeholder="지역 또는 단지명 검색" aria-controls="searchSuggestions" aria-expanded="false" />
     <button type="submit">검색</button>
   </form>
   <div id="searchSuggestions" class="search-suggestions" role="listbox" aria-label="비슷한 단지 검색 결과" hidden></div>
@@ -200,6 +203,7 @@
 </dialog>
 <script src="pagination.js?v=2"></script>
 <script src="recent-trades.js?v=1"></script>
-<script src="app.js?v=118"></script>
+<script src="trade-compare.js?v=1"></script>
+<script src="app.js?v=119"></script>
 </body>
 </html>

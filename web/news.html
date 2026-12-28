@@ -8,8 +8,11 @@
 <link rel="stylesheet" href="style.css?v=41">
 <link rel="stylesheet" href="mania-theme.css?v=5">
 <link rel="stylesheet" href="pagination.css?v=3">
+<link rel="stylesheet" href="mobile.css?v=1">
 </head>
 <body>
+<nav class="compact-nav" aria-label="투자 메뉴"><a href="index.html">실거래</a><a href="market.html">주식</a><a href="news.html" aria-current="page">뉴스</a><a href="briefing.html">브리핑</a><a href="analysis.html">분석</a></nav>
+
 <main class="news-page">
   <header class="news-page-head"><div><a class="news-back" href="index.html">← 실거래가로 돌아가기</a>　<a class="news-back" href="market.html">시장 브리핑</a><div class="news-title-row"><h1>경제 통합 뉴스</h1><div class="news-controls news-search-control"><button id="newsSearchToggle" type="button" aria-label="기사 검색" title="기사 검색" aria-expanded="false">⌕</button><input id="newsSearch" type="search" placeholder="선택일의 제목·매체·요약 검색" aria-label="기사 검색" hidden></div></div></div><b id="newsUpdated">불러오는 중</b></header>
   <p id="newsDelay" class="freshness-alert" hidden></p>
@@ -17,15 +20,18 @@
     <nav id="newsPaginationTop" aria-label="수집일 페이지"></nav>
   </div>
   <div id="newsCategories" class="news-filter-chips" aria-label="뉴스 카테고리"></div>
+  <div class="digest-tools"><label>정렬 <select id="newsOrder"><option value="focus">핵심순</option><option value="recent">최신순</option><option value="score">중요도순</option></select></label>
+    <label><input type="checkbox" id="similarNews" checked> 유사 기사 묶기</label></div>
   <div class="news-day-actions"><p id="newsActiveFilter" class="news-active-filter"></p><button id="newsReset" type="button" hidden>필터 초기화</button></div>
   <div class="list-range"><p id="newsCount" class="news-count" role="status"></p><label>한 페이지 <select id="newsSize"><option value="10">10건</option><option value="20">20건</option><option value="50">50건</option></select></label></div><div id="newsGrid" class="news-grid news-archive-grid"></div>
   <nav id="newsPaginationBottom" aria-label="선택일 기사 페이지"></nav>
-  <p class="news-ranking-note">수집일과 기사 발행일은 다를 수 있습니다. [중요] 표시는 언론사별 조회수·좋아요가 공개되지 않아 유사 보도 확산과 매체 다양성을 호응도의 대체지표로 사용하고, 출처 신뢰도와 금리 결정 등 시장 영향도를 함께 반영합니다.</p>
+  <p class="news-ranking-note">핵심순은 중요도에 실적·금리·주택 정책 등 주요 사건과 본문 확보 범위를 반영합니다. 요약은 기존 기사 요약에서 제목과 관련된 문장을 발췌합니다. 유사 기사 묶기를 끄면 전체 목록을 볼 수 있습니다. 수집일과 기사 발행일은 다를 수 있습니다. [중요] 표시는 언론사별 조회수·좋아요가 공개되지 않아 유사 보도 확산과 매체 다양성을 호응도의 대체지표로 사용하고, 출처 신뢰도와 금리 결정 등 시장 영향도를 함께 반영합니다.</p>
   <details id="newsRecoveryQueue" class="news-recovery-queue" hidden><summary>원문 재확인 대기 <b id="newsRecoveryCount">0건</b></summary><p>본문이 검증되기 전에는 중요기사로 올리지 않습니다. 최근 대기 항목을 최대 100건까지 표시합니다. 자동 재시도와 함께 발행사·포털 제목 검색 경로를 제공합니다.</p><div id="newsRecoveryRows"></div><nav id="recoveryPager" aria-label="원문 재확인 대기 목록"></nav></details>
 </main>
 <dialog id="editorialDialog" class="editorial-dialog" aria-labelledby="editorialDialogTitle"><button type="button" class="editorial-dialog-close" aria-label="기사 닫기">×</button><article id="editorialArticle" class="editorial-article"></article></dialog>
+<script src="digest.js?v=1"></script>
 <script src="report.js?v=10"></script>
 <script src="pagination.js?v=2"></script>
-<script src="news.js?v=14"></script>
+<script src="news.js?v=15"></script>
 </body>
 </html>

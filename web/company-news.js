@@ -77,6 +77,46 @@
     return null;
   }
   const validDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= "2026-12-12";
+  function comparison(node,data) {
+    if (!node) return;
+    node.hidden=false;
+    const legacy=!data?.watch?.length;
+    const rows=legacy?(data?.cards||[]).filter(c=>Number.isFinite(c.price?.close)).map(c=>({
+      ...c.price,name:c.name,symbol:c.symbol,returns:{1:{change:c.price.change,spread:c.price.spread}}
+    })):data.watch;
+    if (!rows.length) {
+      node.textContent="비교할 종가를 확인하지 못했습니다. 아래 시장 지표에서 관측일을 확인하세요.";
+      return;
+    }
+    const stamp=data.watch_as_of||data.as_of;
+    const days=legacy?[1]:[1,5,20,60];
+    const stale=Date.now()-Date.parse(stamp)>36*3600000;
+    node.innerHTML=`<header><h2>${legacy?'기사 기준 종가':'반도체 종목 비교'}</h2><small>${stale?'이전 자료 · ':''}${timestamp(stamp)} 집계</small></header>
+      ${legacy?'':`<div class="pulse-period" role="group" aria-label="수익률 기간">${days.map(n=>`<button type="button" data-days="${n}">${n}일</button>`).join('')}</div>`}
+      <div class="pulse-row pulse-head"><span>종목 · 기준일</span><span>종가</span><span>등락률</span><span>지수 대비</span></div>
+      <div class="pulse-list" aria-live="polite"></div>
+      <small>${legacy?'기사별로 비교한 거래일입니다. 최신 시세와 다를 수 있습니다.':'거래일 기준 · 한국 KOSPI, 미국 S&P 500 대비 · 종목을 누르면 지표를 볼 수 있습니다.'}</small>
+      <details><summary>계산 기준과 출처</summary><p>Yahoo Finance 정규장 종가 기준, 배당 제외. 지수 대비는 같은 기간 종목과 지수의 수익률 차이입니다. ${legacy?'':'최근 6개월 이내 연속된 종가로 지수이동평균(EMA)과 상대강도지수(RSI, 와일더 방식)를 계산합니다. 분할·결측으로 표본이 부족하면 계산을 보류합니다.'}</p></details>`;
+    const list=node.querySelector('.pulse-list');
+    function draw(n) {
+      const open=new Set([...list.querySelectorAll('details[open]')].map(el=>el.dataset.code));
+      node.querySelectorAll('[data-days]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.days===n));
+      list.innerHTML=rows.map(r=>{
+        const ret=r.returns?.[n], available=Number.isFinite(r.close);
+        const val=x=>Number.isFinite(x)?money(x,r.currency):'—';
+        const lag=Date.parse(stamp)-Date.parse(r.session)>7*86400000;
+        return `<details data-code="${esc(r.symbol)}" ${open.has(r.symbol)?'open':''}>
+          <summary class="pulse-row"><span>${esc(r.name)}<small>${lag?'이전 ':''}${esc(r.session||'미확인')}</small></span>
+            <span>${val(r.close)}</span><span>${pct(ret?.change)}</span><span>${pct(ret?.spread,'%p')}</span></summary>
+          <div class="pulse-detail">${available && ret?`${esc(r.benchmark)} 대비 · ${esc(ret.start||r.previous_session)} ~ ${esc(r.session)}`:'비교 가능한 종가가 부족합니다.'}
+          ${r.ema?`<div>EMA 9일 ${val(r.ema[9])} · 20일 ${val(r.ema[20])} · 60일 ${val(r.ema[60])}</div>
+            <div>RSI 14일 ${esc(r.rsi??'—')} · 표본 ${esc(r.samples)}거래일</div>`:''}
+          ${link('https://finance.yahoo.com/quote/'+encodeURIComponent(r.symbol)+'/history/','종가 확인')}</div></details>`;
+      }).join('');
+    }
+    node.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>draw(+b.dataset.days));
+    draw(days[0]);
+  }
   async function render(node, day) {
     const live = day === "live";
     let data = await read("company-news/" + day);
@@ -89,9 +129,11 @@
         data = await read("company-news/" + day);
       }
     }
-    if (!data || !Array.isArray(data.cards) || !validDay(data.date) || (day !== "live" && day !== data.date)
+    if (live) comparison(document.getElementById("pulse"),data);
+    if (!node || !data || !Array.isArray(data.cards) || !validDay(data.date) || (day !== "live" && day !== data.date)
         || !data.as_of?.startsWith(data.date + "T") || !Number.isFinite(Date.parse(data.as_of))) return;
-    const stale = live && Date.now() - Date.parse(data.as_of) > 86400000;
+    const cardStamp = data.cards_as_of || data.as_of;
+    const stale = live && Date.now() - Date.parse(cardStamp) > 86400000;
     const cards = data.cards;
     const first = cards.slice(0,1);
     const opposite = cards.find(c => c.market !== first[0]?.market) || cards[1];
@@ -99,7 +141,7 @@
     const rest = cards.filter(c => !first.includes(c));
     node.innerHTML = `<div class="cn-row cn-title">
         <div><span>기업별 브리핑</span><h2>기업 뉴스와 주가 반응</h2></div>
-        <span class="cn-asof">${stale ? "이전 자료 · " : ""}${fallback ? "보관본 · " : ""}${timestamp(data.as_of)} 한국시간 기준</span>
+        <span class="cn-asof">${stale ? "이전 자료 · " : ""}${fallback ? "보관본 · " : ""}${timestamp(cardStamp)} 한국시간 기준</span>
       </div>
       ${!cards.length ? "<p>최근 72시간 동안 검증 기준을 통과한 기업 뉴스가 없습니다.</p>" : `
         <p class="cn-note">등락률은 거래일 전체의 변화입니다. 보도 시각과 실제 사건 시각은 다를 수 있으며, 기사 하나로 주가 변동의 원인을 단정할 수 없습니다.</p>
@@ -127,5 +169,5 @@
     }
   };
   const market = document.getElementById("companyNews");
-  if (market) render(market, "live").catch(() => { market.hidden = true; });
+  if (market || document.getElementById("pulse")) render(market, "live").catch(() => { if(market) market.hidden = true; comparison(document.getElementById("pulse"),null); });
 })();

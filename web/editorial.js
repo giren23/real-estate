@@ -50,13 +50,14 @@
   };
 
   function cardHtml(item) {
+    const digest = item.article_body_status && NewsDigest.digest(item);
     const tags = (item.tags || []).slice(0, 3).map(tag => `<span>${escapeHtml(tag)}</span>`).join("");
     return `<button type="button" class="editorial-card" data-editorial-id="${escapeHtml(item.id)}">
       <time class="editorial-date" datetime="${escapeHtml(publishedTime(item))}">${escapeHtml(formatPublishedTime(publishedTime(item)))}</time>
       <span class="editorial-card-body">
         <span class="editorial-card-meta">${escapeHtml(item.eyebrow)} · 약 ${escapeHtml(item.read_minutes)}분</span>
         <strong>${item.important ? '<span class="important-prefix">[중요]</span> ' : ''}${escapeHtml(item.title)} ${statusBadge(item)}</strong>
-        <span class="editorial-card-summary">${escapeHtml(item.summary)}</span>
+        <span class="editorial-card-summary">${escapeHtml(digest?digest.label+" · "+digest.text:item.summary)}</span>
         <span class="editorial-card-tags">${tags}</span>
       </span>
       <span class="editorial-arrow" aria-hidden="true">›</span>
@@ -169,7 +170,7 @@
         newsSection.more_url = "news.html";
       }
       const importantItems = news ? [...(news.latest_items || []).filter(item=>item.important===true && isRateDecision(item)), ...(news.important_items || [])].filter((item, index, rows) => rows.findIndex(row => row.id === item.id) === index).slice(0, 10).map(item => ({...item, important:true})) : [];
-      importantHtml(importantItems);
+      importantHtml(NewsDigest.rank(importantItems));
       const mergeSection = (id, generated, label, moreUrl) => {
         const section = sections.find(row => row.id === id);
         if (!section || !Array.isArray(generated)) return;

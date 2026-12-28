@@ -1684,6 +1684,7 @@ function renderGraphBoards(){
       '<label>높이 <input id="graphHeight" type="range" min="260" max="720" step="10" value="'+shownChartHeight+'"><output id="graphHeightValue">'+shownChartHeight+'px</output></label>'+
       '<span class="graph-size-actions"><button id="alignEconomicCharts" type="button">경제지표 그래프 정렬</button><button id="resetAllGraphScales" type="button">그래프 배율 초기화</button></span></div>'+
     '<div class="price-chart-scroll"><div class="chart-wrap graph-chart-wrap" style="'+chartSizeStyle+'"><canvas class="price-chart" aria-label="'+esc(board.name)+' '+chartHeading+' 그래프"></canvas></div></div></section>'+
+    (globalThis.TradeCompare?.render(board.series,apartmentGroups) || "")+
     graphTradeHistoryHtml(board)+
     areaBenchmarkHtml(board)+
     developmentOpportunityPanelHtml(board)+
@@ -1932,6 +1933,7 @@ const policyMarkerPlugin={
     if(!items.length||!chart.scales.x)return;
     const ctx=chart.ctx,area=chart.chartArea;
     ctx.save();
+    const drawnLabels=[];
     items.forEach((item,index)=>{
       const labelIndex=chart.data.labels.indexOf(String(item.date).slice(0,7));
       if(labelIndex<0)return;
@@ -1939,7 +1941,9 @@ const policyMarkerPlugin={
       chart.$policyMarkers.push({item,index,x,y:area.top+8});
       ctx.strokeStyle="rgba(180,83,9,.5)";ctx.setLineDash([3,4]);ctx.lineWidth=.8;
       ctx.beginPath();ctx.moveTo(x,area.top);ctx.lineTo(x,area.bottom);ctx.stroke();
-      ctx.setLineDash([]);ctx.fillStyle="#92400e";ctx.font="bold 8px system-ui";
+      if(chart.width<600 && drawnLabels.some(v=>Math.abs(v-x)<20))return;
+      drawnLabels.push(x);
+      ctx.setLineDash([]);ctx.fillStyle="#92400e";ctx.font="bold 10px system-ui";
       ctx.fillText(String(index+1),Math.min(x+2,area.right-11),area.top+10);
     });
     ctx.restore();
@@ -2835,7 +2839,7 @@ function renderBoardChart(board,container){
 
   const compactMobileChart=window.matchMedia("(max-width: 600px)").matches;
   const alignTimelineYAxis=scale=>{scale.width=compactMobileChart?46:78;};
-  const timelineTicks={display:true,autoSkip:true,maxTicksLimit:12,maxRotation:0,minRotation:0,callback:shortMonthTick};
+  const timelineTicks={display:true,autoSkip:true,maxTicksLimit:compactMobileChart?5:12,maxRotation:0,minRotation:0,callback:shortMonthTick};
   const priceChart=new Chart(container.querySelector(".price-chart"),{type:"line",data:{labels,datasets},plugins:[policyMarkerPlugin],options:{maintainAspectRatio:false,responsive:true,interaction:{mode:"nearest",intersect:true},scales:{x:{offset:false,title:{display:true,text:"거래월"},ticks:{...timelineTicks}},y:{afterFit:alignTimelineYAxis,title:{display:!compactMobileChart,text:isPyeong?"월 중앙 공급평당가 (만원/평)":"월 중앙 실거래가 (억원)"},ticks:{maxTicksLimit:compactMobileChart?5:undefined,padding:compactMobileChart?2:6,font:compactMobileChart?{size:10}:undefined},beginAtZero:false}},plugins:{policyMarkers:{items:policies},legend:{position:"bottom",labels:{usePointStyle:true,boxWidth:7}},tooltip:{displayColors:true,callbacks:{title:items=>items[0]?.label||"",label:c=>c.raw==null?c.dataset.label+": 거래 없음":c.dataset.label+": "+fmt(c.raw)+(isPyeong?"만원/평":"억원"),afterLabel:c=>c.raw==null?"":"해당 월 거래 "+fmt(c.dataset.tradeCounts[c.dataIndex])+"건의 중앙값"}}}}});
   bindPolicyMarkerHover(priceChart,container);
   const exchangeMap=valueMap(economicContext.exchange_rates,"krw_per_usd");

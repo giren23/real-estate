@@ -228,7 +228,7 @@ def quotes(symbol, asof):
         return {}
     encoded = quote(symbol, safe="")
     for host in ("query1", "query2"):
-        url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{encoded}?interval=1d&range=1mo&events=splits"
+        url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{encoded}?interval=1d&range=6mo&events=splits"
         try:
             req = Request(url, headers={"User-Agent": "Mozilla/5.0 KoreanRealEstateMarketSnapshot/1.0"})
             with urlopen(req, timeout=8) as response:
@@ -305,6 +305,62 @@ def outlook(card):
     return "절대 등락과 시장 대비 강도가 일치하지 않아 추세 판단을 보류합니다. 다음 종가와 지수 대비 방향을 함께 확인합니다."
 
 
+# A missing headline must not remove a symbol from the comparison.
+WATCH = ("000660.KS", "005930.KS", "MU", "NVDA", "TSM")
+
+
+def ema(values, n):
+    if len(values) < n:
+        return None
+    avg = sum(values[:n]) / n
+    for price in values[n:]:
+        avg += (price - avg) * 2 / (n + 1)
+    return round(avg, 2)
+
+
+def rsi14(values):
+    changes = [b - a for a, b in zip(values, values[1:])]
+    if len(changes) < 14:
+        return None
+    gain = sum(max(delta, 0) for delta in changes[:14]) / 14
+    loss = sum(max(-delta, 0) for delta in changes[:14]) / 14
+    for delta in changes[14:]:
+        gain = (gain * 13 + max(delta, 0)) / 14
+        loss = (loss * 13 + max(-delta, 0)) / 14
+    return round(100 * gain / (gain + loss), 1) if gain + loss else None
+
+
+def comparison(symbol, stock, index):
+    """Contiguous exchange sessions only. Do not bridge a gap or a split."""
+    ref = benchmark(symbol)
+    row = dict(symbol=symbol, name=NAMES[symbol].split("|")[0], benchmark=BENCHMARKS[ref],
+               currency="KRW" if symbol.endswith((".KS", ".KQ")) else "USD")
+    if not stock or not index or max(stock) != max(index):
+        return row
+    days = []
+    for day in sorted(stock.keys() | index.keys(), reverse=True):
+        if day not in stock or day not in index or not stock[day][1] or not index[day][1]:
+            break
+        days.append(day)
+        if stock[day][2] or index[day][2]:
+            break
+    if not days:
+        return row
+    days.reverse()
+    prices = [stock[d][1] for d in days]
+    series = {}
+    for n in (1, 5, 20, 60):
+        if len(days) <= n:
+            continue
+        start = days[-1-n]
+        change = 100 * (prices[-1] / prices[-1-n] - 1)
+        market = 100 * (index[days[-1]][1] / index[start][1] - 1)
+        series[n] = dict(start=start.isoformat(), change=round(change, 2), spread=round(change-market, 2))
+    row.update(session=days[-1].isoformat(), close=round(prices[-1], 2), returns=series,
+               ema={n: ema(prices, n) for n in (9, 20, 60)}, rsi=rsi14(prices), samples=len(days))
+    return row
+
+
 def build(asof, fetch=quotes, source=CONTENT / "news"):
     rows = []
     for age in range(4):
@@ -315,8 +371,8 @@ def build(asof, fetch=quotes, source=CONTENT / "news"):
         if data.get("date") == f.stem:
             rows.extend(data["items"])
     cards = select(rows, asof)
-    codes = {c["symbol"] for c in cards}
-    codes.update(benchmark(c["symbol"]) for c in cards)
+    codes = {c["symbol"] for c in cards} | set(WATCH)
+    codes |= {benchmark(code) for code in codes}
     with ThreadPoolExecutor(max_workers=3) as pool:
         jobs = {code: pool.submit(fetch, code, asof) for code in sorted(codes)}
         bars = {code: job.result() for code, job in jobs.items()}
@@ -324,7 +380,9 @@ def build(asof, fetch=quotes, source=CONTENT / "news"):
         code = card["symbol"]
         card["price"] = observed(code, bars[code], bars[benchmark(code)], parse_time(card["published_at"]), asof)
         card["outlook"] = outlook(card)
-    return {"as_of": asof.isoformat(timespec="minutes"), "date": asof.date().isoformat(), "cards": cards}
+    watch = [comparison(code, bars[code], bars[benchmark(code)]) for code in WATCH]
+    return {"as_of": asof.isoformat(timespec="minutes"), "date": asof.date().isoformat(),
+            "cards": cards, "watch": watch}
 
 
 def main():
@@ -338,8 +396,12 @@ def main():
     file = output / ("live.json" if args.edition == "live" else f"{now.date()}.json")
     old = json.loads(file.read_text(encoding="utf8")) if file.exists() else {}
     if old.get("date") == result["date"] and old.get("cards") and not result["cards"]:
-        print("유효 기사 없음 · 같은 날짜의 직전 자료를 유지합니다.")
-        return
+        result["cards"] = old["cards"]
+        result["cards_as_of"] = old.get("cards_as_of", old["as_of"])
+    if (not any(row.get("session") for row in result["watch"]) and old.get("watch")
+            and args.edition == "live"):
+        result["watch"] = old["watch"]
+        result["watch_as_of"] = old.get("watch_as_of", old["as_of"])
     tmp = file.with_suffix(".tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf8")
     tmp.replace(file)
